@@ -1,0 +1,21 @@
+<?php
+
+use App\Http\Controllers\Api\Order\OrderPlaceholderController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('auth:sanctum')->group(function (): void {
+    Route::get('/cart', [OrderPlaceholderController::class, 'handle']);
+    Route::post('/cart/items', [OrderPlaceholderController::class, 'handle']);
+    Route::patch('/cart/items/{id}', [OrderPlaceholderController::class, 'handle']);
+    Route::delete('/cart/items/{id}', [OrderPlaceholderController::class, 'handle']);
+    Route::post('/orders', [OrderPlaceholderController::class, 'handle']);
+    Route::get('/orders', [OrderPlaceholderController::class, 'handle']);
+    Route::get('/orders/{id}', [OrderPlaceholderController::class, 'handle']);
+    Route::post('/orders/{id}/cancel', [OrderPlaceholderController::class, 'handle']);
+});
+
+Route::prefix('admin/orders')->middleware(['auth:sanctum', 'admin'])->group(function (): void {
+    Route::get('/', [OrderPlaceholderController::class, 'handle']);
+    Route::get('/{id}', [OrderPlaceholderController::class, 'handle']);
+    Route::patch('/{id}/status', [OrderPlaceholderController::class, 'handle']);
+});
