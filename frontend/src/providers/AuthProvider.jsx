@@ -41,7 +41,17 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, register, logout, refreshUser }), [user, loading, login, register, logout, refreshUser]);
+  const updateProfile = useCallback(async (details) => {
+    await initializeCsrfCookie();
+    const response = await api.patch('/auth/me', details);
+    setUser(response.data.data);
+    return response.data;
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, loading, login, register, logout, refreshUser, updateProfile }),
+    [user, loading, login, register, logout, refreshUser, updateProfile],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

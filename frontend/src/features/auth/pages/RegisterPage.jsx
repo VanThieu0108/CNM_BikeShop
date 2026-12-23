@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { PageContainer } from '../../../components/PageContainer.jsx';
 import { useAuth } from '../../../providers/AuthProvider.jsx';
 import { AuthForm, FormField } from '../components/AuthForm.jsx';
+import { SocialAuthButtons } from '../components/SocialAuthButtons.jsx';
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -26,7 +27,7 @@ export function RegisterPage() {
     }
   }
 
-  return <PageContainer><AuthForm title="Tạo tài khoản" description="Đăng ký bằng email và mật khẩu." onSubmit={submit} error={error} busy={busy} submitLabel="Tạo tài khoản">
+  return <PageContainer><AuthForm title="Tạo tài khoản" description="Đăng ký bằng email và mật khẩu." onSubmit={submit} error={error} busy={busy} submitLabel="Tạo tài khoản" footer={<SocialAuthButtons />}>
     <FormField label="Họ tên" value={values.name} onChange={update('name')} autoComplete="name" />
     <FormField label="Email" type="email" value={values.email} onChange={update('email')} autoComplete="email" />
     <FormField label="Mật khẩu" type="password" value={values.password} onChange={update('password')} autoComplete="new-password" />

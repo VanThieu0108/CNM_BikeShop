@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Services\Auth\AuthService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -48,5 +49,12 @@ class AuthController extends Controller
     public function me(Request $request)
     {
         return ApiResponse::success($request->user(), 'Current user');
+    }
+
+    public function updateMe(UpdateProfileRequest $request)
+    {
+        $user = $this->authService->updateProfile($request->user(), $request->validated());
+
+        return ApiResponse::success($user, 'Cập nhật hồ sơ thành công.');
     }
 }
