@@ -11,6 +11,7 @@ export function AdminLayout() {
           <Link to="/admin" className="text-lg font-bold">Bike Shop Admin</Link>
           <nav className="flex flex-wrap gap-2 text-sm">
             <NavLink to="/admin" end className="rounded-lg px-3 py-2 hover:bg-slate-800">Tổng quan</NavLink>
+            <NavLink to="/admin/users" className="rounded-lg px-3 py-2 hover:bg-slate-800">Người dùng</NavLink>
             <NavLink to="/admin/products" className="rounded-lg px-3 py-2 hover:bg-slate-800">Sản phẩm</NavLink>
             <NavLink to="/admin/orders" className="rounded-lg px-3 py-2 hover:bg-slate-800">Đơn hàng</NavLink>
             <NavLink to="/admin/reviews" className="rounded-lg px-3 py-2 hover:bg-slate-800">Đánh giá</NavLink>
