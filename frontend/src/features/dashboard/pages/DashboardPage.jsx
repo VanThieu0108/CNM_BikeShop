@@ -12,14 +12,14 @@ const button = 'cursor-pointer rounded-xl px-4 py-2 text-sm! font-semibold! tran
 
 export function DashboardPage() {
   const [days, setDays] = useState(30);
-  const { loading, data, isSample, error, reload } = useDashboard(days);
+  const { loading, data, error, reload } = useDashboard(days);
 
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-slate-900">Tổng quan cửa hàng</h1>
-          <p className="mt-1 text-slate-600">Doanh thu, đơn hàng và sản phẩm bán chạy.</p>
+          <p className="mt-1 text-slate-600">Số liệu tính trên các đơn đã thanh toán và không bị hủy.</p>
         </div>
         <div role="group" aria-label="Khoảng thời gian" className="flex gap-1 rounded-2xl border border-emerald-100 bg-white p-1 shadow-sm">
           {periods.map((period) => (
@@ -34,21 +34,16 @@ export function DashboardPage() {
           <button type="button" onClick={() => void reload()} className={`${button} border border-rose-200 bg-white text-rose-700 hover:border-rose-400`}>Thử lại</button>
         </div>
       )}
-      {isSample && (
-        <p role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-          <strong>Dữ liệu mẫu.</strong> API thống kê chưa hoàn thành nên các số dưới đây chỉ để minh họa, không phải số liệu thật của cửa hàng.
-        </p>
-      )}
       {loading && !data && <DashboardSkeleton />}
       {data && (
         <div aria-busy={loading} className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
           <Statistics summary={data.summary} days={days} />
           <section className={`${panel} p-8`}>
-            <PanelTitle title="Doanh thu theo ngày" isSample={isSample} />
+            <h2 className="text-xl font-bold text-slate-900">Doanh thu theo ngày</h2>
             <div className="mt-6"><RevenueChart sales={data.sales} /></div>
           </section>
           <section className={panel}>
-            <div className="px-8 py-6"><PanelTitle title="Sản phẩm bán chạy" isSample={isSample} /></div>
+            <h2 className="px-8 py-6 text-xl font-bold text-slate-900">Sản phẩm bán chạy</h2>
             <TopProducts products={data.products} />
           </section>
         </div>
@@ -63,18 +58,9 @@ function Statistics({ summary, days }) {
   return (
     <div className="grid grid-cols-4 gap-4">
       <StatCard label="Doanh thu" value={formatVnd(summary.revenue_vnd)} hint={hint} icon="revenue" highlight />
-      <StatCard label="Đơn hàng" value={count(summary.orders_count)} hint={hint} icon="orders" />
+      <StatCard label="Đơn đã thanh toán" value={count(summary.orders_count)} hint={hint} icon="orders" />
       <StatCard label="Sản phẩm đã bán" value={count(summary.items_sold)} hint={hint} icon="bike" />
       <StatCard label="Khách mua hàng" value={count(summary.customers_count)} hint={hint} icon="customers" />
-    </div>
-  );
-}
-
-function PanelTitle({ title, isSample }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-      {isSample && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Dữ liệu mẫu</span>}
     </div>
   );
 }
