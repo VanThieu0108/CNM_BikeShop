@@ -9,3 +9,6 @@ Route::middleware('auth:sanctum')->prefix('payments')->group(function (): void {
     Route::post('/checkout-session', [PaymentController::class, 'checkoutSession']);
     Route::get('/{id}', [PaymentController::class, 'show']);
 });
+Route::prefix('admin/payments')->middleware(['auth:sanctum', 'admin'])->group(function (): void {
+    Route::get('/', [PaymentController::class, 'index']);
+});

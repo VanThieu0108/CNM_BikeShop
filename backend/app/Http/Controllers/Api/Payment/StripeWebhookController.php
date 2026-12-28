@@ -38,7 +38,7 @@ class StripeWebhookController extends Controller
         }
 
         try {
-            $duplicate = DB::transaction(function () use ($event, $request): bool {
+            $duplicate = DB::transaction(function () use ($event): bool {
                 if (WebhookEvent::query()->where('event_id', $event->id)->lockForUpdate()->exists()) {
                     return true;
                 }
@@ -47,7 +47,8 @@ class StripeWebhookController extends Controller
                     'provider' => 'stripe',
                     'event_id' => $event->id,
                     'event_type' => $event->type,
-                    'payload' => json_decode($request->getContent(), true),
+                    // Keep only event identifiers and type; never persist card or secret-bearing payloads.
+                    'payload' => null,
                 ]);
 
                 $object = $event->data->object;
@@ -60,8 +61,11 @@ class StripeWebhookController extends Controller
                             stripeSessionId: $object->id,
                         );
                     }
-                } elseif ($event->type === 'checkout.session.completed' && ($object->payment_status ?? null) === 'paid') {
+                } elseif (in_array($event->type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
+                    && ($event->type === 'checkout.session.async_payment_succeeded' || ($object->payment_status ?? null) === 'paid')) {
                     $this->markPaymentPaidBySession($object->id, $object->payment_intent ?? null);
+                } elseif ($event->type === 'checkout.session.async_payment_failed') {
+                    $this->markPaymentFailedBySession($object->id);
                 } elseif ($event->type === 'payment_intent.succeeded') {
                     $this->markPaymentPaidByIntent($object->id);
                 }
@@ -96,6 +100,23 @@ class StripeWebhookController extends Controller
         if ($payment) {
             $this->markPaymentPaid($payment, $intentId);
         }
+    }
+
+    private function markPaymentFailedBySession(string $sessionId): void
+    {
+        $payment = Payment::query()->where('provider_session_id', $sessionId)->first();
+        if (! $payment) {
+            return;
+        }
+        DB::transaction(function () use ($payment): void {
+            $order = Order::query()->whereKey($payment->order_id)->lockForUpdate()->first();
+            $lockedPayment = Payment::query()->whereKey($payment->id)->lockForUpdate()->first();
+            if (! $order || ! $lockedPayment || $order->payment_status === 'paid') {
+                return;
+            }
+            $lockedPayment->update(['status' => 'failed']);
+            $order->update(['payment_status' => 'failed']);
+        }, attempts: 3);
     }
 
     private function markPaymentPaid(Payment $payment, ?string $intentId): void

@@ -75,13 +75,21 @@ queue:failed`.
    docker compose restart backend queue
    ```
 
-3. Stripe webhook luôn kiểm tra chữ ký trước khi xử lý. Các event ID đã nhận
+3. Điền `STRIPE_KEY` và `STRIPE_SECRET` từ Stripe test mode vào `backend/.env`.
+   Đặt `STRIPE_SUCCESS_URL=http://localhost:5173/payment/success` và
+   `STRIPE_CANCEL_URL=http://localhost:5173/payment/cancel`. Khởi động cả
+   `stripe listen` và ứng dụng, tạo đơn chưa thanh toán rồi bấm **Thanh toán**.
+   Dùng thẻ test `4242 4242 4242 4242`, ngày hết hạn bất kỳ trong tương lai và
+   CVC bất kỳ. Stripe chuyển về FE; trạng thái thật được đọc lại qua API.
+
+4. Stripe webhook luôn kiểm tra chữ ký trước khi xử lý. Các event ID đã nhận
    được lưu để bỏ qua webhook gửi lặp. Event `checkout.session.expired` hủy đơn
    chưa thanh toán và hoàn kho tối đa một lần.
 
-Endpoint tạo Checkout Session đang trả `501` để module Payment hoàn thiện sau.
-Do đó webhook CLI có thể kiểm tra đường truyền/chữ ký ngay; xử lý đơn cần có
-payment session được lưu trong database.
+Payment chỉ lưu event ID/type, không lưu payload Stripe đầy đủ. Với Stripe CLI
+đang chạy, có thể để checkout hết hạn hoặc phát event test phù hợp để kiểm tra
+đường webhook. Xem các job mail lỗi bằng `docker compose exec backend php artisan
+queue:failed`.
 
 ## Auth, CORS và cookie
 

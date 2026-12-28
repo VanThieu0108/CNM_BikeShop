@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Payment\PaymentGateway;
+use App\Services\Payment\StripePaymentGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -11,7 +13,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Bind module services here when a shared implementation is needed.
+        $this->app->bind(PaymentGateway::class, StripePaymentGateway::class);
     }
 
     public function boot(): void

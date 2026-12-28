@@ -4,7 +4,7 @@
 
 | Person | Work |
 |---|---|
-| Nguyễn Văn Thiệu | Monorepo, Docker, database foundation, shared UI/layout, Stripe and signed webhooks, shared Mailtrap config/templates, `OrderPaid` mail, reviews/merge and deployment. |
+| Nguyễn Văn Thiệu | Monorepo, Docker, database foundation, shared UI/layout; Payment checkout/webhooks/admin UI completed on `feature/payment`; Mailtrap templates and `OrderPaid` mail remain for `feature/mail`; reviews/merge and deployment. |
 | Trần Văn Minh | Register/login extensions, Google/Facebook, password reset, profile and admin user management. Facebook without email requires an explicit email flow; no unverified same-email auto-link. |
 | Lê Viết Đạt | Categories, brands, bikes, images, search/filter/pagination and admin CRUD. |
 | Ngô Tấn Dĩ | Cart, order creation, history/status and admin order management; row-lock stock decrement and idempotent restoration behavior. |

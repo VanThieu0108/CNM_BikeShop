@@ -13,6 +13,7 @@ export function AdminLayout() {
             <NavLink to="/admin" end className="rounded-lg px-3 py-2 hover:bg-slate-800">Tổng quan</NavLink>
             <NavLink to="/admin/products" className="rounded-lg px-3 py-2 hover:bg-slate-800">Sản phẩm</NavLink>
             <NavLink to="/admin/orders" className="rounded-lg px-3 py-2 hover:bg-slate-800">Đơn hàng</NavLink>
+            <NavLink to="/admin/payments" className="rounded-lg px-3 py-2 hover:bg-slate-800">Thanh toán</NavLink>
             <NavLink to="/admin/reviews" className="rounded-lg px-3 py-2 hover:bg-slate-800">Đánh giá</NavLink>
             <span className="px-3 py-2 text-slate-300">{user?.name}</span>
             <button onClick={() => void logout()} className="rounded-lg px-3 py-2 hover:bg-slate-800">Đăng xuất</button>
