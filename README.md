@@ -121,3 +121,22 @@ php artisan serve
 ```
 
 Xem [CONTRIBUTING.md](CONTRIBUTING.md) trước khi mở PR.
+
+## Mailtrap and queued email
+
+Copy the Mailtrap SMTP host, port, username and password from the sandbox into
+`backend/.env` (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`). Keep
+`MAIL_MAILER=smtp`, `MAIL_SCHEME=smtp`, and the development sender values. Set
+`CONTACT_TO_ADDRESS` to the inbox that should receive contact form notices.
+Restart the backend and queue worker after changing environment values:
+
+```powershell
+docker compose restart backend queue
+docker compose logs -f queue
+docker compose exec backend php artisan queue:failed
+```
+
+Order-paid and contact emails are queued. Password reset code owned by Minh can
+call `MailService::sendPasswordResetLink($user, $resetUrl)` with Laravel's
+broker-generated reset URL. Tests use Laravel mail fakes and do not need
+Mailtrap credentials.

@@ -4,22 +4,27 @@ namespace App\Mail;
 
 use App\Models\ContactMessage;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class ContactNotice extends Mailable
+class ContactNotice extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
     public function __construct(public ContactMessage $contactMessage) {}
 
-    public function envelope(): \Illuminate\Mail\Mailables\Envelope
+    public function envelope(): Envelope
     {
-        return new \Illuminate\Mail\Mailables\Envelope(subject: 'Liên hệ mới: '.$this->contactMessage->subject);
+        return new Envelope(
+            subject: 'Liên hệ mới: '.$this->contactMessage->subject,
+        );
     }
 
-    public function content(): \Illuminate\Mail\Mailables\Content
+    public function content(): Content
     {
-        return new \Illuminate\Mail\Mailables\Content(view: 'mail.contact-notice');
+        return new Content(view: 'mail.contact-notice');
     }
 }
