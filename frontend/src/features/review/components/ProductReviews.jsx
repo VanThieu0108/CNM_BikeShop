@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../providers/AuthProvider.jsx';
 import { createReview, deleteReview, updateReview } from '../api.js';
-import { useProductReviews, useReviewAction } from '../hooks.js';
+import { useProductReviews, useReviewAction, useReviewStats } from '../hooks.js';
+import { smallDangerButton, smallSecondaryButton } from '../styles.js';
+import { EmptyState, ErrorAlert, ReviewSkeleton, SuccessAlert } from './Feedback.jsx';
 import { ReviewCard } from './ReviewCard.jsx';
 import { ReviewForm } from './ReviewForm.jsx';
 import { ReviewPagination } from './ReviewPagination.jsx';
+import { ReviewSummary } from './ReviewSummary.jsx';
 
 /** Reviews of one product; can also be embedded in the product detail page. */
 export function ProductReviews({ productId }) {
@@ -17,47 +20,65 @@ export function ProductReviews({ productId }) {
 function ReviewList({ productId, user }) {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [notice, setNotice] = useState('');
   const { loading, reviews, meta, error, reload } = useProductReviews(productId, page);
+  const { stats, error: statsError, reload: reloadStats } = useReviewStats(productId);
   const { busy, error: actionError, run } = useReviewAction();
 
   // The API lists the viewer's own review first, so page 1 tells whether it exists.
   const ownReview = user && reviews.find((review) => review.user_id === user.id);
   const canCreate = user && meta?.current_page === 1 && !ownReview;
+  const disabled = busy || loading;
 
   async function save(data) {
+    setNotice('');
     const saved = await run(() => ownReview ? updateReview(ownReview.id, data) : createReview(productId, data));
     if (!saved) return;
     setEditing(false);
-    await reload();
+    setNotice(ownReview ? 'Đã lưu đánh giá của bạn.' : 'Đã gửi đánh giá. Đánh giá sẽ hiển thị công khai sau khi được duyệt.');
+    await Promise.all([reload(), reloadStats()]);
   }
 
   async function remove() {
-    if (!window.confirm('Xóa đánh giá của bạn?')) return;
-    if (await run(() => deleteReview(ownReview.id))) await reload();
+    setNotice('');
+    const removed = await run(() => deleteReview(ownReview.id));
+    setConfirmingDelete(false);
+    if (!removed) return;
+    setNotice('Đã xóa đánh giá của bạn.');
+    await Promise.all([reload(), reloadStats()]);
   }
 
-  if (error) return <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error}</p>;
-  if (!meta) return <p className="text-sm text-slate-500">Đang tải đánh giá…</p>;
+  if (error) return <ErrorAlert message={error} onRetry={() => { void reload(); void reloadStats(); }} />;
+  if (!meta) return <ReviewSkeleton />;
 
   return (
-    <section>
-      {!user && <p className="mb-4 text-sm text-slate-600"><Link to="/login" className="font-semibold text-emerald-700">Đăng nhập</Link> để viết đánh giá.</p>}
-      {canCreate && <div className="mb-5"><ReviewForm busy={busy || loading} error={actionError} onSubmit={save} /></div>}
-      {reviews.length === 0 && <p className="text-slate-600">Chưa có đánh giá nào.</p>}
-      <div className="space-y-3">
+    <section className="space-y-6">
+      <ReviewSummary stats={stats} error={statsError} onRetry={reloadStats} />
+      <SuccessAlert message={notice} onClose={() => setNotice('')} />
+      {!user && <p className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-950"><Link to="/login" className="font-bold underline underline-offset-2">Đăng nhập</Link> để viết đánh giá.</p>}
+      {canCreate && <ReviewForm busy={disabled} error={actionError} onSubmit={save} />}
+      {reviews.length === 0 && <EmptyState title="Chưa có đánh giá nào">Hãy là người đầu tiên chia sẻ trải nghiệm về sản phẩm này.</EmptyState>}
+      <div aria-busy={loading} className={`space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {reviews.map((review) => {
           if (review !== ownReview) return <ReviewCard key={review.id} review={review} />;
-          if (editing) return <ReviewForm key={review.id} review={review} busy={busy || loading} error={actionError} onSubmit={save} onCancel={() => setEditing(false)} />;
+          if (editing) return <ReviewForm key={review.id} review={review} busy={disabled} error={actionError} onSubmit={save} onCancel={() => setEditing(false)} />;
           return (
-            <ReviewCard key={review.id} review={review} showStatus>
-              <button disabled={busy || loading} onClick={() => setEditing(true)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50">Sửa</button>
-              <button disabled={busy || loading} onClick={() => void remove()} className="rounded-lg border border-rose-300 px-3 py-1.5 text-sm text-rose-700 disabled:opacity-50">Xóa</button>
-              {actionError && <p role="alert" className="w-full text-sm text-rose-700">{actionError}</p>}
+            <ReviewCard key={review.id} review={review} showStatus own>
+              {confirmingDelete ? <>
+                <span className="mr-2 text-sm font-medium text-slate-800">Xóa hẳn đánh giá này?</span>
+                <button disabled={disabled} onClick={() => void remove()} className={smallDangerButton}>{busy ? 'Đang xóa…' : 'Xóa đánh giá'}</button>
+                <button disabled={disabled} onClick={() => setConfirmingDelete(false)} className={smallSecondaryButton}>Giữ lại</button>
+              </> : <>
+                <button disabled={disabled} onClick={() => setEditing(true)} className={smallSecondaryButton}>Sửa</button>
+                <button disabled={disabled} onClick={() => setConfirmingDelete(true)} className={smallDangerButton}>Xóa</button>
+              </>}
+              {actionError && <div className="w-full"><ErrorAlert message={actionError} /></div>}
             </ReviewCard>
           );
         })}
       </div>
-      <ReviewPagination meta={meta} disabled={busy || loading} onChange={setPage} />
+      <ReviewPagination meta={meta} disabled={disabled} onChange={setPage} />
     </section>
   );
 }
