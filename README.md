@@ -93,10 +93,19 @@ Không đổi giữa `localhost` và `127.0.0.1` trong cùng một phiên trình
 
 ## Tình trạng API
 
-Email/password auth và contact form hoạt động. Endpoint module chưa xây dựng
+Email/password auth, contact form và quản lý danh mục hoạt động. Endpoint module chưa xây dựng
 trả HTTP `501` cùng `meta.owner`. Danh sách đầy đủ ở [docs/api.md](docs/api.md),
 schema/quan hệ ở [docs/database.md](docs/database.md), phân công ở
 [docs/tasks.md](docs/tasks.md).
+
+Trang danh mục: đăng nhập Admin rồi mở <http://localhost:5173/admin/categories>.
+Xem [báo cáo triển khai danh mục](docs/category-management.md) và
+[hướng dẫn thêm ảnh](frontend/public/images/categories/README.md).
+
+Chạy kiểm thử bằng `docker compose exec backend php artisan test`. Cấu hình
+PHPUnit ép cả biến `server` và `env` sang SQLite `:memory:`. `Tests\TestCase`
+chặn khởi tạo test nếu môi trường không phải `testing` hoặc trỏ ra ngoài
+SQLite trong bộ nhớ, trước khi `RefreshDatabase` chạy.
 
 ## Chạy frontend hoặc backend ngoài Docker
 

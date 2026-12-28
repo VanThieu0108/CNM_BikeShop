@@ -27,6 +27,19 @@ zero-decimal Stripe currency.
 | `contact_messages` | Contact form submissions and status. |
 | `jobs`, `job_batches`, `failed_jobs` | Laravel database queue tables used by the mail worker. |
 
+## Category management rules
+
+Category CRUD reuses the existing `categories` schema without migrations or
+an `image_url` column. Static images follow the category slug; see
+`frontend/public/images/categories/README.md`.
+
+The Category service prevents deleting a category that still has direct
+products (including draft/inactive products) or direct child categories. It
+does not delete or detach related data. This is a module business rule added
+for Category Management; the existing nullable foreign keys stay unchanged.
+Parent changes are checked for cycles inside a transaction with category rows
+locked in ID order. Category status changes apply only to the selected row.
+
 ## Order and stock rules
 
 `orders.status`: `pending`, `confirmed`, `shipping`, `completed`, `cancelled`.
