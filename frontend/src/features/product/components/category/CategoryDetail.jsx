@@ -22,8 +22,8 @@ export function CategoryDetail({ category, busy, loading, error, onEdit, onDelet
       <div><dt><CategoryIcon name="calendar-days" />Ngày tạo</dt><dd>{formatDate(category.created_at)}</dd></div>
       <div><dt><CategoryIcon name="clock-rotate-left" />Cập nhật gần nhất</dt><dd>{formatDate(category.updated_at)}</dd></div>
     </dl>
-    <div className="cat-description"><h4>Mô tả danh mục</h4><p>{category.description || 'Chưa có mô tả cho danh mục này.'}</p></div>
-    <div className="cat-status-control"><div><label htmlFor="detail-category-status">Trạng thái hoạt động</label><p>{category.is_active ? 'Danh mục đang hiển thị tại cửa hàng.' : 'Danh mục đang được ẩn tại cửa hàng.'}</p></div>
+    {category.description && <div className="cat-description"><h4>Mô tả</h4><p>{category.description}</p></div>}
+    <div className="cat-status-control"><div><label htmlFor="detail-category-status">Trạng thái hoạt động</label></div>
       <CategorySwitch id="detail-category-status" checked={category.is_active} onChange={onToggle} disabled={busy} label={`Trạng thái hoạt động của ${category.name}`} />
     </div>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 export function CategoryIcon({ name, className = '' }) {
   return <i className={`fa-solid fa-${name} cat-icon ${className}`} aria-hidden="true" />;
@@ -15,12 +15,14 @@ export function CategorySwitch({ checked, onChange, disabled, id = 'category-sta
 
 export function CategoryEmpty({ title, description, icon = 'layer-group', children }) {
   return <div className="cat-empty"><div className="cat-empty-icon"><CategoryIcon name={icon} /></div>
-    <h3>{title}</h3><p>{description}</p>{children}</div>;
+    <h3>{title}</h3>{description && <p>{description}</p>}{children}</div>;
 }
 
 export function CategoryModal({ title, children, onCancel, onConfirm, confirmLabel, busy, danger = false, error }) {
   const dialog = useRef(null);
   const cancel = useRef(null);
+  const titleId = useId();
+  const descriptionId = useId();
   useEffect(() => {
     const element = dialog.current;
     const previous = document.activeElement;
@@ -39,16 +41,16 @@ export function CategoryModal({ title, children, onCancel, onConfirm, confirmLab
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 
-  return <dialog ref={dialog} className="cat-modal" aria-labelledby="category-modal-title" aria-describedby="category-modal-description"
+  return <dialog ref={dialog} className="cat-modal" aria-labelledby={titleId} aria-describedby={descriptionId}
     onKeyDown={trapFocus}
     onCancel={(event) => { event.preventDefault(); if (!busy) onCancel(); }}>
     <div className="cat-modal-icon"><CategoryIcon name="triangle-exclamation" /></div>
-    <h2 id="category-modal-title">{title}</h2>
-    <div id="category-modal-description" className="cat-modal-description">{children}</div>
+    <h2 id={titleId}>{title}</h2>
+    <div id={descriptionId} className="cat-modal-description">{children}</div>
     {error && <p className="cat-error-banner" role="alert">{error}</p>}
     <div className="cat-modal-actions">
       <button ref={cancel} type="button" className="cat-button cat-button-secondary" disabled={busy} onClick={onCancel}>Hủy</button>
-      <button type="button" className={`cat-button ${danger ? 'cat-button-primary' : 'cat-button-secondary'}`} disabled={busy} onClick={onConfirm}>
+      <button type="button" className={`cat-button ${danger ? 'cat-button-danger' : 'cat-button-secondary'}`} disabled={busy} onClick={onConfirm}>
         <CategoryIcon name={busy ? 'spinner' : danger ? 'trash-can' : 'check'} className={busy ? 'fa-spin' : ''} />
         {busy ? 'Đang xử lý…' : confirmLabel}
       </button>

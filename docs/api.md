@@ -96,4 +96,86 @@ không được là chính mình hoặc hậu duệ. Lỗi validation và ngăn 
 
 Trạng thái danh mục là độc lập: ẩn cha không tự ẩn con, không sửa trạng thái
 sản phẩm. Đếm sản phẩm gồm mọi trạng thái và chỉ đếm sản phẩm trực thuộc.
-Các API thương hiệu, sản phẩm và ảnh sản phẩm vẫn là placeholder.
+Các API thương hiệu, sản phẩm và ảnh sản phẩm đã được triển khai như dưới đây.
+
+## Brand và Product Admin
+
+Tất cả endpoint `/admin/*` bên dưới giữ middleware `auth:sanctum`, `admin` và
+envelope chung. Danh sách trả `data: []` cùng `meta.current_page`, `last_page`,
+`per_page`, `total`, `statistics`. Thống kê tab là số lượng toàn bảng, độc lập bộ lọc.
+
+| Method | Path sau `/api/v1` | Chức năng |
+|---|---|---|
+| GET | `/brands` | Toàn bộ thương hiệu hoạt động. |
+| GET | `/admin/brands` | Tìm tên/slug, lọc, sắp xếp và phân trang. |
+| GET | `/admin/brands/options` | Toàn bộ lựa chọn thương hiệu, gồm cả ngừng hoạt động. |
+| GET | `/admin/brands/{id}` | Chi tiết và `products_count` trực thuộc, mọi trạng thái. |
+| POST | `/admin/brands` | Tạo; HTTP 201. |
+| PUT | `/admin/brands/{id}` | Sửa thông tin. |
+| PATCH | `/admin/brands/{id}/status` | Body `{ "is_active": false }`. |
+| DELETE | `/admin/brands/{id}` | Chặn nếu có sản phẩm; không detach dữ liệu. |
+| GET | `/products` | Sản phẩm `active` có phân trang và bộ lọc. |
+| GET | `/products/{slug}` | Chi tiết sản phẩm `active`; trạng thái khác trả 404. |
+| GET | `/admin/products` | Danh sách có danh mục, thương hiệu, ảnh. |
+| GET | `/admin/products/config` | `max_images`, `max_image_size_kb` cho frontend. |
+| GET | `/admin/products/{id}` | Chi tiết đầy đủ. |
+| POST | `/admin/products` | Tạo sản phẩm và ảnh trong cùng transaction; HTTP 201. |
+| PUT | `/admin/products/{id}` | Lưu sản phẩm và thay đổi gallery trong cùng transaction. |
+| PATCH | `/admin/products/{id}/status` | Body `{ "status": "inactive" }`. |
+| PATCH | `/admin/products/{id}/featured` | Body `{ "is_featured": true }`. |
+| DELETE | `/admin/products/{id}` | Chặn nếu còn order item, cart item hoặc review. |
+| POST | `/admin/products/{id}/images` | Multipart `images[]`; thêm một hoặc nhiều ảnh. |
+| DELETE | `/admin/products/{id}/images/{imageId}` | Xóa ảnh thuộc sản phẩm, tự chọn đại diện còn lại. |
+| PATCH | `/admin/products/{id}/images/{imageId}/primary` | Chọn duy nhất một ảnh đại diện. |
+| PATCH | `/admin/products/{id}/images/reorder` | Body `{ "image_ids": [3, 1, 2] }`; đủ tất cả ảnh, không trùng. |
+
+Query Brand: `search`, `status=all|active|inactive`,
+`sort=newest|oldest|name_asc|name_desc`, `page>=1`, `per_page=10|20|50`.
+
+Query Product bổ sung `status=all|draft|active|inactive`, `category_id`, `brand_id`,
+`price_min`, `price_max`, `stock=all|in_stock|out_of_stock`, `is_featured=0|1`,
+`sort=price_asc|price_desc`. Giá tối đa có thể dùng riêng; nếu nhập cả hai thì
+`price_max >= price_min`. Tìm kiếm theo tên/SKU. Ký tự `%`, `_`, `!` được tìm
+theo nghĩa đen. Trang vượt phạm vi được đưa về trang cuối hợp lệ.
+
+Brand nhận `name`, `slug`, `description`, `is_active`. Slug tự tạo khi bỏ qua/null,
+duy nhất và chỉ gồm chữ thường không dấu, số, dấu gạch ngang giữa từ. Tên được
+trim và không bắt buộc unique. Sửa bỏ qua chính ID khi kiểm tra unique.
+
+Product nhận `name`, `sku` (tối đa 80, unique), `slug` (unique), `category_id`
+và `brand_id` nullable, `description`, `price_vnd`, `stock_quantity`,
+`specifications` (object tên: giá trị), `status`, `is_featured`. Giá là integer
+VND từ 0 đến `9007199254740991` để frontend biểu diễn chính xác. Tồn kho là
+integer từ 0 đến `4294967295`. Tối đa 100 thông số, tên duy nhất sau trim/không
+phân biệt hoa thường; tên tối đa 255, giá trị scalar không rỗng tối đa 1.000 ký tự.
+
+Khi sửa **không đổi tồn kho**, bỏ `stock_quantity` khỏi body. Khi thay đổi,
+gửi cả `stock_quantity` và `stock_original` (số lượng khi tải/xác nhận lại form).
+Service so sánh dưới row lock; xung đột trả HTTP 409:
+
+```json
+{
+  "success": false,
+  "message": "Tồn kho đã thay đổi. Vui lòng kiểm tra số lượng mới trước khi lưu.",
+  "code": "STOCK_CONFLICT",
+  "errors": { "stock_quantity": ["Tồn kho hiện tại: 3. Vui lòng xác nhận lại."] },
+  "meta": { "current_stock": 3 }
+}
+```
+
+Form có ảnh gửi multipart. Với PUT, dùng POST và `_method=PUT` để PHP đọc file.
+`specifications` và `image_order` là chuỗi JSON trong multipart. `images[]` chứa
+file mới; `image_order` chứa token `image:{id}` cho ảnh hiện tại và `upload:{index}`
+cho file mới theo thứ tự upload. `primary_image` là một token trong danh sách.
+Nếu gửi `image_order`, ảnh cũ bị bỏ khỏi danh sách sẽ bị xóa khi lưu; nếu không
+gửi thì giữ ảnh cũ và nối file mới. Mọi file mới phải xuất hiện đúng một lần.
+
+Mặc định tối đa 8 ảnh/sản phẩm, 5 MB/ảnh. Backend kiểm tra MIME, đuôi file, nội
+dung ảnh và tự sinh tên. File lưu bằng public Storage trong `products/{id}/`;
+`image_url` trả URL từ `APP_URL`. Transaction lỗi sẽ rollback product/image rows
+và dọn file mới; file cũ chỉ dọn sau commit, chỉ trong vùng module và không còn
+được dùng chung. Lỗi dọn file sau commit được ghi log, không biến một lần lưu
+thành công thành lỗi khiến người dùng tạo lại sản phẩm.
+
+Validation trả 422 `VALIDATION_ERROR`; không đăng nhập 401, thiếu quyền 403,
+không tồn tại/ảnh sai sản phẩm 404, xung đột tồn kho 409, lỗi hệ thống 500.

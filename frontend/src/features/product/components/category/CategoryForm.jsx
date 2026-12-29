@@ -51,7 +51,7 @@ export function CategoryForm({ category, mode, options, optionsLoading, optionsE
 
   return <form className="cat-form cat-panel-transition" ref={form} onSubmit={submit} noValidate>
     <div className="cat-form-scroll">
-    <div className="cat-form-preview"><CategoryImage slug={values.slug} name={values.name} /><div><strong>Ảnh theo đường dẫn</strong><p>Ảnh tự động hiển thị khi có tệp tương ứng.</p></div></div>
+    <div className="cat-form-preview"><CategoryImage slug={values.slug} name={values.name} /></div>
     <fieldset disabled={busy} className="cat-form-fields">
       <label className="cat-field" htmlFor="category-name">Tên danh mục <span className="cat-required">*</span>
         <input ref={name} id="category-name" name="name" autoComplete="off" placeholder="Ví dụ: Xe đạp địa hình" value={values.name} onChange={(event) => change('name', event.target.value)} required {...errorAttributes('name')} />
@@ -59,7 +59,7 @@ export function CategoryForm({ category, mode, options, optionsLoading, optionsE
       </label>
       <label className="cat-field" htmlFor="category-slug">Đường dẫn (slug) <span className="cat-required">*</span>
         <input id="category-slug" name="slug" autoComplete="off" spellCheck={false} placeholder="xe-dap-dia-hinh" value={values.slug} onChange={(event) => { setSlugEdited(true); change('slug', event.target.value); }} required {...errorAttributes('slug')} />
-        {fieldError('slug') || <span className="cat-field-hint">Tự tạo từ tên; bạn có thể chỉnh sửa đường dẫn.</span>}
+        {fieldError('slug')}
       </label>
       <label className="cat-field" htmlFor="category-parent">Danh mục cha
         <select id="category-parent" name="parent_id" value={values.parent_id} disabled={busy || optionsLoading || Boolean(optionsError)} onChange={(event) => change('parent_id', event.target.value)} {...errorAttributes('parent_id')}>
@@ -73,7 +73,7 @@ export function CategoryForm({ category, mode, options, optionsLoading, optionsE
         <textarea id="category-description" name="description" placeholder="Đặc điểm và các dòng xe thuộc danh mục…" rows={4} value={values.description} onChange={(event) => change('description', event.target.value)} {...errorAttributes('description')} />
         {fieldError('description')}
       </label>
-      <div className="cat-status-control"><div><label htmlFor="form-category-status">Trạng thái hoạt động</label><p>{values.is_active ? 'Hiển thị danh mục tại cửa hàng.' : 'Ẩn danh mục tại cửa hàng.'}</p></div>
+      <div className="cat-status-control"><div><label htmlFor="form-category-status">Trạng thái hoạt động</label></div>
         <CategorySwitch id="form-category-status" checked={values.is_active} onChange={(value) => change('is_active', value)} disabled={busy} />
       </div>
       {fieldError('is_active')}

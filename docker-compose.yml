@@ -37,6 +37,7 @@ services:
     volumes:
       - ./backend:/var/www/html
       - backend_vendor:/var/www/html/vendor
+      - ./backend/product-uploads.ini:/usr/local/etc/php/conf.d/product-uploads.ini:ro
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:

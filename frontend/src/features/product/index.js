@@ -1,4 +1,9 @@
 export { ProductPage } from './pages/ProductPage.jsx';
 export { AdminCategoryPage } from './pages/AdminCategoryPage.jsx';
+export { AdminBrandPage } from './pages/AdminBrandPage.jsx';
+export { AdminProductListPage } from './pages/AdminProductListPage.jsx';
+export { AdminProductCreatePage } from './pages/AdminProductCreatePage.jsx';
+export { AdminProductEditPage } from './pages/AdminProductEditPage.jsx';
 export * as productApi from './api.js';
 export { useProducts } from './hooks.js';
+export { runProductAdminAction } from './utils/admin.js';

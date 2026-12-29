@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CategoryIcon } from './CategoryUI.jsx';
 
 // Vite theo dõi các tệp thực tế để không gửi yêu cầu 404 khi thư mục chưa có ảnh.
-const imageFiles = new Set(Object.keys(import.meta.glob('/public/images/categories/*.{webp,jpg,png}', {
+const imageFiles = new Set(Object.keys(import.meta.glob('/public/images/categories/*.{webp,jpg,jpeg,png}', {
   query: '?url&no-inline', import: 'default',
 })).map((file) => file.replace('/public', '')));
 
@@ -14,7 +14,7 @@ export function CategoryImage({ slug = '', name = '', large = false }) {
 function CategoryImageSource({ slug, name, large }) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const extensions = ['webp', 'jpg', 'png'].filter((extension) => imageFiles.has(`/images/categories/${slug}.${extension}`));
+  const extensions = ['webp', 'jpg', 'jpeg', 'png'].filter((extension) => imageFiles.has(`/images/categories/${slug}.${extension}`));
   const hasSource = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && attempt < extensions.length;
 
   return <div className={`cat-image ${large ? 'cat-image-large' : ''}`}>

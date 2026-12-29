@@ -3,7 +3,7 @@ import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
 import { UserLayout } from '../layouts/UserLayout.jsx';
 import { AdminLayout } from '../layouts/AdminLayout.jsx';
 import { LoginPage, RegisterPage, ProfilePage } from '../features/auth/index.js';
-import { AdminCategoryPage, ProductPage } from '../features/product/index.js';
+import { AdminBrandPage, AdminCategoryPage, AdminProductListPage, AdminProductCreatePage, AdminProductEditPage, ProductPage } from '../features/product/index.js';
 import { OrderPage } from '../features/order/index.js';
 import { PaymentPage } from '../features/payment/index.js';
 import { ReviewPage } from '../features/review/index.js';
@@ -35,7 +35,10 @@ export function AppRoutes() {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="categories" element={<AdminCategoryPage />} />
-          <Route path="products" element={<ProductPage admin />} />
+          <Route path="brands" element={<AdminBrandPage />} />
+          <Route path="products" element={<AdminProductListPage />} />
+          <Route path="products/create" element={<AdminProductCreatePage />} />
+          <Route path="products/:id/edit" element={<AdminProductEditPage />} />
           <Route path="orders" element={<OrderPage admin />} />
           <Route path="reviews" element={<ReviewPage admin />} />
           <Route path="mail" element={<MailPage />} />

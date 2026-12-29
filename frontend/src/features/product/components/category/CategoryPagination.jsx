@@ -1,12 +1,12 @@
 import { categoryNumber } from '../../utils/category.js';
 import { CategoryIcon } from './CategoryUI.jsx';
 
-export function CategoryPagination({ meta, disabled, onChange }) {
+export function CategoryPagination({ meta, disabled, onChange, label = 'danh mục' }) {
   if (!meta) return null;
   const { current_page: current, last_page: last, per_page: size, total } = meta;
   const pages = [...new Set([1, current - 1, current, current + 1, last])].filter((page) => page >= 1 && page <= last).sort((a, b) => a - b);
   return <footer className="cat-pagination">
-    <div className="cat-page-summary"><span><strong>{total ? categoryNumber((current - 1) * size + 1) : 0}–{categoryNumber(Math.min(current * size, total))}</strong> / {categoryNumber(total)} danh mục</span>
+    <div className="cat-page-summary"><span><strong>{total ? categoryNumber((current - 1) * size + 1) : 0}–{categoryNumber(Math.min(current * size, total))}</strong> / {categoryNumber(total)} {label}</span>
       <label><span className="sr-only">Số danh mục mỗi trang</span><select aria-label="Số danh mục mỗi trang" value={size} disabled={disabled} onChange={(event) => onChange({ per_page: Number(event.target.value) })}>
         {[10, 20, 50].map((value) => <option key={value} value={value}>{value} / trang</option>)}
       </select></label>

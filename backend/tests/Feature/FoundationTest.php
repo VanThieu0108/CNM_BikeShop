@@ -47,12 +47,13 @@ class FoundationTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'rider@example.com', 'role' => 'user']);
     }
 
-    public function test_unbuilt_product_route_returns_owner_with_501(): void
+    public function test_product_route_returns_paginated_database_results(): void
     {
         $this->getJson('/api/v1/products')
-            ->assertStatus(501)
-            ->assertJsonPath('code', 'NOT_IMPLEMENTED')
-            ->assertJsonPath('meta.owner', 'Lê Viết Đạt');
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.total', 0);
     }
 
     public function test_invalid_stripe_webhook_signature_is_rejected(): void

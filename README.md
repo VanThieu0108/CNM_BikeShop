@@ -93,7 +93,8 @@ Không đổi giữa `localhost` và `127.0.0.1` trong cùng một phiên trình
 
 ## Tình trạng API
 
-Email/password auth, contact form và quản lý danh mục hoạt động. Endpoint module chưa xây dựng
+Email/password auth, contact form và Product Admin (danh mục, thương hiệu, sản phẩm,
+gallery ảnh) hoạt động. Endpoint module chưa xây dựng
 trả HTTP `501` cùng `meta.owner`. Danh sách đầy đủ ở [docs/api.md](docs/api.md),
 schema/quan hệ ở [docs/database.md](docs/database.md), phân công ở
 [docs/tasks.md](docs/tasks.md).
@@ -101,6 +102,21 @@ schema/quan hệ ở [docs/database.md](docs/database.md), phân công ở
 Trang danh mục: đăng nhập Admin rồi mở <http://localhost:5173/admin/categories>.
 Xem [báo cáo triển khai danh mục](docs/category-management.md) và
 [hướng dẫn thêm ảnh](frontend/public/images/categories/README.md).
+
+Các trang Product Admin còn lại:
+
+- Thương hiệu: <http://localhost:5173/admin/brands>.
+- Sản phẩm: <http://localhost:5173/admin/products>.
+- Thêm: <http://localhost:5173/admin/products/create>.
+- Sửa: `http://localhost:5173/admin/products/{id}/edit`.
+
+Xem [báo cáo và checklist từng case](docs/product-admin-management.md) và
+[hướng dẫn ảnh tĩnh/upload](frontend/public/images/README.md).
+
+Backend entrypoint tự chạy `storage:link`; PHP Docker được cấu hình upload 5 MB,
+8 file/request trong `backend/product-uploads.ini`. Khi chạy native, cần cấu hình
+PHP tương ứng và chạy `php artisan storage:link`. Ảnh runtime được giữ trong
+public Storage của backend, không được commit vào frontend.
 
 Chạy kiểm thử bằng `docker compose exec backend php artisan test`. Cấu hình
 PHPUnit ép cả biến `server` và `env` sang SQLite `:memory:`. `Tests\TestCase`
