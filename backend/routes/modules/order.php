@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/cart', [CartController::class, 'show']);
-    Route::post('/cart/items', [OrderPlaceholderController::class, 'handle']);
+    Route::post('/cart/items', [CartController::class, 'store']);
     Route::patch('/cart/items/{id}', [OrderPlaceholderController::class, 'handle']);
     Route::delete('/cart/items/{id}', [OrderPlaceholderController::class, 'handle']);
     Route::post('/orders', [OrderPlaceholderController::class, 'handle']);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Order;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Order\StoreCartItemRequest;
 use App\Services\Order\CartService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,22 @@ class CartController extends Controller
         return ApiResponse::success(
             $cart,
             'Cart retrieved successfully'
+        );
+    }
+
+    public function store(StoreCartItemRequest $request)
+    {
+        $data = $request->validated();
+
+        $cart = $this->cartService->addItem(
+            $request->user(),
+            (int) $data['product_id'],
+            (int) $data['quantity']
+        );
+
+        return ApiResponse::success(
+            $cart,
+            'Product added to cart successfully'
         );
     }
 }
