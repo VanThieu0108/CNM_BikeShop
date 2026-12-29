@@ -4,7 +4,7 @@ import { UserLayout } from '../layouts/UserLayout.jsx';
 import { AdminLayout } from '../layouts/AdminLayout.jsx';
 import { LoginPage, RegisterPage, ProfilePage } from '../features/auth/index.js';
 import { ProductPage } from '../features/product/index.js';
-import { OrderPage } from '../features/order/index.js';
+import { CartPage, OrderPage } from '../features/order/index.js';
 import { PaymentPage } from '../features/payment/index.js';
 import { ReviewPage } from '../features/review/index.js';
 import { ChatbotPage } from '../features/chatbot/index.js';
@@ -24,7 +24,7 @@ export function AppRoutes() {
         <Route path="contact" element={<ContactPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="profile" element={<ProfilePage />} />
-          <Route path="cart" element={<OrderPage />} />
+          <Route path="cart" element={<CartPage />} />
           <Route path="orders" element={<OrderPage />} />
           <Route path="checkout" element={<PaymentPage />} />
           <Route path="reviews" element={<ReviewPage />} />
