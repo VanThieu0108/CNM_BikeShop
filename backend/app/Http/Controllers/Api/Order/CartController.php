@@ -7,6 +7,7 @@ use App\Http\Requests\Order\StoreCartItemRequest;
 use App\Services\Order\CartService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
+use App\Http\Requests\Order\UpdateCartItemRequest;
 
 class CartController extends Controller
 {
@@ -39,6 +40,24 @@ class CartController extends Controller
         return ApiResponse::success(
             $cart,
             'Product added to cart successfully'
+        );
+    }
+
+    public function update(
+        UpdateCartItemRequest $request,
+        int $id
+    ) {
+        $data = $request->validated();
+
+        $cart = $this->cartService->updateItem(
+            $request->user(),
+            $id,
+            (int) $data['quantity']
+        );
+
+        return ApiResponse::success(
+            $cart,
+            'Cart item updated successfully'
         );
     }
 }

@@ -289,4 +289,245 @@ class CartTest extends TestCase
         $this->assertDatabaseCount('cart_items', 0);
     }
 
+    // Hàm hỗ trợ tạo sản phẩm trong giỏ hàng để kiểm thử.
+    private function createCartItemForTest(
+        User $user,
+        Product $product,
+        int $quantity = 2
+    ): CartItem {
+        $cart = Cart::firstOrCreate(
+            ['user_id' => $user->id],
+            ['status' => 'active']
+        );
+
+        return CartItem::create([
+            'cart_id' => $cart->id,
+            'product_id' => $product->id,
+            'quantity' => $quantity,
+        ]);
+    }
+
+    // TC01: Khách chưa đăng nhập không được cập nhật giỏ hàng.
+    public function test_guest_cannot_update_cart_item(): void
+    {
+        $this->patchJson('/api/v1/cart/items/1', [
+            'quantity' => 3,
+        ])->assertUnauthorized();
+    }
+
+    // TC02: Cập nhật tăng số lượng hợp lệ.
+    public function test_user_can_increase_cart_item_quantity(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createCartProduct();
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $this->actingAs($user, 'web');
+
+        $this->patchJson(
+            "/api/v1/cart/items/{$item->id}",
+            ['quantity' => 5]
+        )
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.total_quantity', 5)
+            ->assertJsonPath('data.subtotal_vnd', 12500000)
+            ->assertJsonPath('data.items.0.quantity', 5);
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $item->id,
+            'quantity' => 5,
+        ]);
+
+        $this->assertSame(
+            10,
+            $product->fresh()->stock_quantity
+        );
+    }
+
+    // TC03: Cập nhật giảm số lượng hợp lệ.
+    public function test_user_can_decrease_cart_item_quantity(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createCartProduct();
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 5
+        );
+
+        $this->actingAs($user, 'web');
+
+        $this->patchJson(
+            "/api/v1/cart/items/{$item->id}",
+            ['quantity' => 2]
+        )
+            ->assertOk()
+            ->assertJsonPath('data.total_quantity', 2)
+            ->assertJsonPath('data.subtotal_vnd', 5000000);
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $item->id,
+            'quantity' => 2,
+        ]);
+
+        $this->assertSame(
+            10,
+            $product->fresh()->stock_quantity
+        );
+    }
+
+    // TC04: Không được cập nhật vượt số lượng tồn kho.
+    public function test_cannot_update_quantity_exceeding_stock(): void
+    {
+        $user = User::factory()->create();
+
+        $product = $this->createCartProduct([
+            'stock_quantity' => 5,
+        ]);
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $this->actingAs($user, 'web');
+
+        $this->patchJson(
+            "/api/v1/cart/items/{$item->id}",
+            ['quantity' => 6]
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('quantity');
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $item->id,
+            'quantity' => 2,
+        ]);
+
+        $this->assertSame(
+            5,
+            $product->fresh()->stock_quantity
+        );
+    }
+
+    // TC05: Kiểm tra số lượng không hợp lệ.
+    public function test_update_cart_quantity_must_be_valid(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createCartProduct();
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $this->actingAs($user, 'web');
+
+        foreach ([0, -1, 1.5, 'abc', null] as $quantity) {
+            $this->patchJson(
+                "/api/v1/cart/items/{$item->id}",
+                ['quantity' => $quantity]
+            )
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('quantity');
+        }
+
+        // Kiểm tra trường hợp thiếu quantity.
+        $this->patchJson(
+            "/api/v1/cart/items/{$item->id}",
+            []
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('quantity');
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $item->id,
+            'quantity' => 2,
+        ]);
+    }
+
+    // TC06: Không cập nhật sản phẩm ngừng kinh doanh.
+    public function test_cannot_update_inactive_cart_product(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createCartProduct();
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $product->update([
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($user, 'web');
+
+        $this->patchJson(
+            "/api/v1/cart/items/{$item->id}",
+            ['quantity' => 3]
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('product_id');
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $item->id,
+            'quantity' => 2,
+        ]);
+    }
+
+    // TC07: Không cập nhật giỏ hàng của người khác.
+    public function test_user_cannot_update_another_users_cart_item(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $product = $this->createCartProduct();
+
+        $ownItem = $this->createCartItemForTest(
+            $user, $product, 1
+        );
+
+        $otherItem = $this->createCartItemForTest(
+            $otherUser, $product, 2
+        );
+
+        $this->actingAs($user, 'web');
+
+        $this->patchJson(
+            "/api/v1/cart/items/{$otherItem->id}",
+            ['quantity' => 5]
+        )->assertNotFound();
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $otherItem->id,
+            'quantity' => 2,
+        ]);
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $ownItem->id,
+            'quantity' => 1,
+        ]);
+    }
+
+    // TC08: Không cập nhật bản ghi không tồn tại.
+    public function test_cannot_update_nonexistent_cart_item(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createCartProduct();
+
+        $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $this->actingAs($user, 'web');
+
+        $this->patchJson(
+            '/api/v1/cart/items/999999',
+            ['quantity' => 3]
+        )->assertNotFound();
+
+        $this->assertDatabaseCount('cart_items', 1);
+    }
+
 }

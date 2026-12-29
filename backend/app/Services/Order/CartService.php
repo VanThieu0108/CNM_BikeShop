@@ -142,4 +142,62 @@ class CartService
 
         }, attempts: 3);
     }
+
+    public function updateItem(
+        User $user,
+        int $itemId,
+        int $quantity
+    ): array {
+        return DB::transaction(function () use (
+            $user,
+            $itemId,
+            $quantity
+        ): array {
+
+            // Lấy và khóa giỏ hàng của người dùng.
+            $cart = Cart::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Tìm sản phẩm thuộc giỏ hàng hiện tại.
+            $item = $cart->items()
+                ->whereKey($itemId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Lấy và khóa sản phẩm.
+            $product = Product::query()
+                ->whereKey($item->product_id)
+                ->lockForUpdate()
+                ->first();
+
+            // Kiểm tra sản phẩm còn hoạt động không.
+            if (!$product || $product->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'product_id' => [
+                        'This product is not available.'
+                    ],
+                ]);
+            }
+
+            // Kiểm tra số lượng tồn kho.
+            if ($quantity > $product->stock_quantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => [
+                        'Insufficient stock.'
+                    ],
+                ]);
+            }
+
+            // Cập nhật số lượng mới.
+            $item->update([
+                'quantity' => $quantity,
+            ]);
+
+            // Trả về giỏ hàng đã được cập nhật.
+            return $this->getCart($user);
+
+        }, attempts: 3);
+    }
 }
