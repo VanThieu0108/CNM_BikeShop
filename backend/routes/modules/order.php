@@ -7,7 +7,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/cart', [CartController::class, 'show']);
     Route::post('/cart/items', [CartController::class, 'store']);
     Route::patch('/cart/items/{id}', [CartController::class, 'update'])->whereNumber('id');
-    Route::delete('/cart/items/{id}', [OrderPlaceholderController::class, 'handle']);
+    Route::delete('/cart/items/{id}', [CartController::class, 'destroy'])->whereNumber('id');
     Route::post('/orders', [OrderPlaceholderController::class, 'handle']);
     Route::get('/orders', [OrderPlaceholderController::class, 'handle']);
     Route::get('/orders/{id}', [OrderPlaceholderController::class, 'handle']);

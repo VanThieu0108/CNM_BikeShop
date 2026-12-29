@@ -200,4 +200,35 @@ class CartService
 
         }, attempts: 3);
     }
+
+    public function removeItem(
+        User $user,
+        int $itemId
+    ): array {
+        return DB::transaction(function () use (
+            $user,
+            $itemId
+        ): array {
+
+            // Lấy và khóa giỏ hàng của người dùng.
+            $cart = Cart::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Tìm sản phẩm thuộc giỏ hàng hiện tại.
+            $item = $cart->items()
+                ->whereKey($itemId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Xóa sản phẩm khỏi giỏ hàng.
+            $item->delete();
+
+            // Trả về giỏ hàng sau khi xóa.
+            return $this->getCart($user);
+
+        }, attempts: 3);
+    }
+
 }

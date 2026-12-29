@@ -530,4 +530,219 @@ class CartTest extends TestCase
         $this->assertDatabaseCount('cart_items', 1);
     }
 
+    // TC01: Khách chưa đăng nhập không được xóa sản phẩm.
+    public function test_guest_cannot_remove_cart_item(): void
+    {
+        $this->deleteJson('/api/v1/cart/items/1')
+            ->assertUnauthorized();
+    }
+
+    // TC02: Người dùng có thể xóa sản phẩm khỏi giỏ hàng.
+    public function test_user_can_remove_cart_item(): void
+    {
+        $user = User::factory()->create();
+
+        $product = $this->createCartProduct();
+
+        $secondProduct = $this->createCartProduct([
+            'sku' => 'TEST-CART-BIKE-02',
+            'name' => 'Second Test Bike',
+            'slug' => 'second-test-bike',
+            'price_vnd' => 3000000,
+        ]);
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $secondItem = $this->createCartItemForTest(
+            $user, $secondProduct, 1
+        );
+
+        $this->actingAs($user, 'web');
+
+        $this->deleteJson(
+            "/api/v1/cart/items/{$item->id}"
+        )
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $secondItem->id)
+            ->assertJsonPath('data.total_quantity', 1)
+            ->assertJsonPath('data.subtotal_vnd', 3000000);
+
+        $this->assertDatabaseMissing('cart_items', [
+            'id' => $item->id,
+        ]);
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $secondItem->id,
+            'quantity' => 1,
+        ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+        ]);
+
+        $this->assertSame(
+            10,
+            $product->fresh()->stock_quantity
+        );
+
+        $this->assertSame(
+            10,
+            $secondProduct->fresh()->stock_quantity
+        );
+    }
+
+    // TC03: Xóa sản phẩm cuối cùng sẽ làm giỏ hàng rỗng.
+    public function test_removing_last_item_returns_empty_cart(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createCartProduct();
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $cartId = $item->cart_id;
+
+        $this->actingAs($user, 'web');
+
+        $this->deleteJson(
+            "/api/v1/cart/items/{$item->id}"
+        )
+            ->assertOk()
+            ->assertJsonPath('data.id', $cartId)
+            ->assertJsonPath('data.items', [])
+            ->assertJsonPath('data.total_quantity', 0)
+            ->assertJsonPath('data.subtotal_vnd', 0);
+
+        $this->assertDatabaseMissing('cart_items', [
+            'id' => $item->id,
+        ]);
+
+        $this->assertDatabaseHas('carts', [
+            'id' => $cartId,
+            'user_id' => $user->id,
+        ]);
+    }
+
+    // TC04: Không được xóa sản phẩm trong giỏ người khác.
+    public function test_user_cannot_remove_another_users_cart_item(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $product = $this->createCartProduct();
+
+        $ownItem = $this->createCartItemForTest(
+            $user, $product, 1
+        );
+
+        $otherItem = $this->createCartItemForTest(
+            $otherUser, $product, 2
+        );
+
+        $this->actingAs($user, 'web');
+
+        $this->deleteJson(
+            "/api/v1/cart/items/{$otherItem->id}"
+        )->assertNotFound();
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $otherItem->id,
+            'quantity' => 2,
+        ]);
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $ownItem->id,
+            'quantity' => 1,
+        ]);
+    }
+
+    // TC05: Không thể xóa bản ghi không tồn tại.
+    public function test_cannot_remove_nonexistent_cart_item(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createCartProduct();
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $this->actingAs($user, 'web');
+
+        $this->deleteJson('/api/v1/cart/items/999999')
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $item->id,
+            'quantity' => 2,
+        ]);
+    }
+
+    // TC06: Có thể xóa sản phẩm đã ngừng kinh doanh.
+    public function test_user_can_remove_inactive_cart_product(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createCartProduct();
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $product->update([
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($user, 'web');
+
+        $this->deleteJson(
+            "/api/v1/cart/items/{$item->id}"
+        )
+            ->assertOk()
+            ->assertJsonPath('data.items', [])
+            ->assertJsonPath('data.total_quantity', 0);
+
+        $this->assertDatabaseMissing('cart_items', [
+            'id' => $item->id,
+        ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'status' => 'draft',
+        ]);
+    }
+
+    // TC07: Xóa lại sản phẩm đã xóa sẽ trả về 404.
+    public function test_removing_deleted_cart_item_returns_not_found(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createCartProduct();
+
+        $item = $this->createCartItemForTest(
+            $user, $product, 2
+        );
+
+        $this->actingAs($user, 'web');
+
+        $this->deleteJson(
+            "/api/v1/cart/items/{$item->id}"
+        )->assertOk();
+
+        $this->deleteJson(
+            "/api/v1/cart/items/{$item->id}"
+        )->assertNotFound();
+
+        $this->assertDatabaseMissing('cart_items', [
+            'id' => $item->id,
+        ]);
+
+        $this->assertSame(
+            10,
+            $product->fresh()->stock_quantity
+        );
+    }
+
 }

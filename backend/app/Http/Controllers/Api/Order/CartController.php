@@ -60,4 +60,20 @@ class CartController extends Controller
             'Cart item updated successfully'
         );
     }
+
+    public function destroy(
+        Request $request,
+        int $id
+    ) {
+        $cart = $this->cartService->removeItem(
+            $request->user(),
+            $id
+        );
+
+        return ApiResponse::success(
+            $cart,
+            'Cart item removed successfully'
+        );
+    }
+
 }
