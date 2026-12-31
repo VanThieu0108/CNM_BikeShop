@@ -6,7 +6,7 @@ use App\Events\OrderPaid;
 use App\Listeners\SendOrderPaidMail;
 use App\Mail\ContactNotice;
 use App\Mail\OrderPaidConfirmation;
-use App\Mail\PasswordResetLink;
+use App\Mail\ResetPasswordMail;
 use App\Models\ContactMessage;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -88,8 +88,8 @@ class MailServiceTest extends TestCase
 
         Mail::assertQueued(ContactNotice::class, 1);
         Mail::assertQueued(ContactNotice::class, fn (ContactNotice $mail): bool => $mail->hasTo('contact@example.test'));
-        Mail::assertQueued(PasswordResetLink::class, 1);
-        Mail::assertQueued(PasswordResetLink::class, fn (PasswordResetLink $mail): bool => $mail->hasTo('rider@example.test') && str_contains($mail->resetUrl, 'fake-token')
+        Mail::assertQueued(ResetPasswordMail::class, 1);
+        Mail::assertQueued(ResetPasswordMail::class, fn (ResetPasswordMail $mail): bool => $mail->hasTo('rider@example.test') && str_contains($mail->resetUrl, 'fake-token')
         );
     }
 }

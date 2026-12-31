@@ -4,7 +4,7 @@ namespace App\Services\Mail;
 
 use App\Mail\ContactNotice;
 use App\Mail\OrderPaidConfirmation;
-use App\Mail\PasswordResetLink;
+use App\Mail\ResetPasswordMail;
 use App\Models\ContactMessage;
 use App\Models\Order;
 use App\Models\User;
@@ -28,8 +28,8 @@ class MailService
         }
     }
 
-    public function sendPasswordResetLink(User $user, string $resetUrl): void
+    public function sendPasswordResetLink(User $user, string $resetUrl, int $expireMinutes = 60): void
     {
-        Mail::to($user->email)->queue(new PasswordResetLink($user, $resetUrl));
+        Mail::to($user->email)->queue(new ResetPasswordMail($user, $resetUrl, $expireMinutes));
     }
 }

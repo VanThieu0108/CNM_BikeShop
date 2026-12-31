@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PageContainer } from '../../../components/PageContainer.jsx';
 import { useAuth } from '../../../providers/AuthProvider.jsx';
 import { AuthForm, FormField } from '../components/AuthForm.jsx';
+import { SocialAuthButtons } from '../components/SocialAuthButtons.jsx';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -27,10 +28,24 @@ export function LoginPage() {
     }
   }
 
-  return <PageContainer><AuthForm title="Đăng nhập" description="Dùng email và mật khẩu của tài khoản Bike Shop." onSubmit={submit} error={error} busy={busy} submitLabel="Đăng nhập">
-    <FormField label="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
-    <FormField label="Mật khẩu" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
-    <p className="text-sm text-slate-600">Chưa có tài khoản? <Link className="font-semibold text-emerald-800" to="/register">Đăng ký</Link></p>
-    <p className="text-xs text-slate-500">Google/Facebook và quên mật khẩu đang là endpoint nền móng.</p>
-  </AuthForm></PageContainer>;
+  return (
+    <PageContainer>
+      <AuthForm
+        title="Đăng nhập"
+        description="Dùng email và mật khẩu của tài khoản Bike Shop."
+        onSubmit={submit}
+        error={error}
+        busy={busy}
+        submitLabel="Đăng nhập"
+        footer={<SocialAuthButtons />}
+      >
+        <FormField label="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
+        <FormField label="Mật khẩu" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
+        <div className="flex items-center justify-between text-sm text-slate-600">
+          <span>Chưa có tài khoản? <Link className="font-semibold text-emerald-800" to="/register">Đăng ký</Link></span>
+          <Link className="font-semibold text-emerald-800" to="/forgot-password">Quên mật khẩu?</Link>
+        </div>
+      </AuthForm>
+    </PageContainer>
+  );
 }

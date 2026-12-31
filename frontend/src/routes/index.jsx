@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
 import { UserLayout } from '../layouts/UserLayout.jsx';
 import { AdminLayout } from '../layouts/AdminLayout.jsx';
-import { LoginPage, RegisterPage, ProfilePage } from '../features/auth/index.js';
+import { LoginPage, RegisterPage, ProfilePage, ForgotPasswordPage, ResetPasswordPage, OAuthCallbackPage, AdminUsersPage } from '../features/auth/index.js';
 import { ProductPage } from '../features/product/index.js';
 import { OrderPage } from '../features/order/index.js';
 import { PaymentPage } from '../features/payment/index.js';
@@ -21,6 +21,9 @@ export function AppRoutes() {
         <Route path="products" element={<ProductPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="oauth/callback" element={<OAuthCallbackPage />} />
         <Route path="contact" element={<ContactPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="profile" element={<ProfilePage />} />
@@ -34,6 +37,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute role="admin" />}>
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
           <Route path="products" element={<ProductPage admin />} />
           <Route path="orders" element={<OrderPage admin />} />
           <Route path="reviews" element={<ReviewPage admin />} />

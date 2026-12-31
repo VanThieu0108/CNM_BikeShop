@@ -31,4 +31,15 @@ class AuthService
 
         return $user;
     }
+
+    public function updateProfile(User $user, array $data): User
+    {
+        $user->forceFill([
+            'name' => trim($data['name']),
+            'phone' => isset($data['phone']) && trim((string) $data['phone']) !== '' ? trim((string) $data['phone']) : null,
+            'avatar_url' => isset($data['avatar_url']) && trim((string) $data['avatar_url']) !== '' ? trim((string) $data['avatar_url']) : null,
+        ])->save();
+
+        return $user->fresh();
+    }
 }
