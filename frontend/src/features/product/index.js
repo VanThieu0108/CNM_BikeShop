@@ -1,4 +1,6 @@
 export { ProductPage } from './pages/ProductPage.jsx';
+export { ProductDetailPage } from './pages/ProductDetailPage.jsx';
+export { ProductCustomerNavigation, ProductCustomerFooter } from './components/customer/CustomerChrome.jsx';
 export { AdminCategoryPage } from './pages/AdminCategoryPage.jsx';
 export { AdminBrandPage } from './pages/AdminBrandPage.jsx';
 export { AdminProductListPage } from './pages/AdminProductListPage.jsx';
