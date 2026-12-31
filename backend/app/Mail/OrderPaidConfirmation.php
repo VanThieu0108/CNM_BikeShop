@@ -4,22 +4,27 @@ namespace App\Mail;
 
 use App\Models\Order;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class OrderPaidConfirmation extends Mailable
+class OrderPaidConfirmation extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
     public function __construct(public Order $order) {}
 
-    public function envelope(): \Illuminate\Mail\Mailables\Envelope
+    public function envelope(): Envelope
     {
-        return new \Illuminate\Mail\Mailables\Envelope(subject: 'Xác nhận thanh toán đơn hàng '.$this->order->order_number);
+        return new Envelope(
+            subject: 'Xác nhận thanh toán đơn hàng '.$this->order->order_number,
+        );
     }
 
-    public function content(): \Illuminate\Mail\Mailables\Content
+    public function content(): Content
     {
-        return new \Illuminate\Mail\Mailables\Content(view: 'mail.order-paid');
+        return new Content(view: 'mail.order-paid');
     }
 }

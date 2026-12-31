@@ -10,6 +10,10 @@ class SendOrderPaidMail implements ShouldQueue
 {
     public bool $afterCommit = true;
 
+    public int $tries = 3;
+
+    public array $backoff = [10, 60, 180];
+
     public function handle(OrderPaid $event, MailService $mailService): void
     {
         $event->order->loadMissing(['user', 'items']);
