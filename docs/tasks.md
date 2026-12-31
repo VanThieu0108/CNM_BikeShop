@@ -30,6 +30,16 @@
 - PRs describe scope, migrations/API changes and verification steps; request at
   least one teammate review before merge.
 
+## Mail implementation status
+
+- Mailtrap SMTP settings are documented in both environment examples; no real
+  credentials are committed.
+- `MailService` queues order-paid confirmations, contact notices, and the shared
+  password-reset mailable. The Blade templates use a shared branded layout and
+  display VND and Asia/Ho_Chi_Minh timestamps.
+- `SendOrderPaidMail` and `SendContactMail` retry queued failures; Docker Compose
+  runs the queue worker, and PHPUnit covers queued message delivery.
+
 ## Code conventions
 
 - Keep controllers thin; validate with module Requests and put business rules in

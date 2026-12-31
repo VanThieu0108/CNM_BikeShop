@@ -14,13 +14,18 @@ class MailService
 {
     public function sendOrderPaidConfirmation(Order $order): void
     {
-        $order->loadMissing('user');
-        Mail::to($order->user->email)->send(new OrderPaidConfirmation($order));
+        $order->loadMissing(['user', 'items', 'payments']);
+        if ($order->user?->email) {
+            Mail::to($order->user->email)->queue(new OrderPaidConfirmation($order));
+        }
     }
 
     public function sendContactNotice(ContactMessage $contactMessage): void
     {
-        Mail::to(config('mail.contact_to'))->send(new ContactNotice($contactMessage));
+        $recipient = (string) config('mail.contact_to');
+        if ($recipient !== '') {
+            Mail::to($recipient)->queue(new ContactNotice($contactMessage));
+        }
     }
 
     public function sendPasswordResetLink(User $user, string $resetUrl, int $expireMinutes = 60): void
