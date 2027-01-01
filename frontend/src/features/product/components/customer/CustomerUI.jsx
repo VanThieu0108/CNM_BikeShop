@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CategoryIcon } from '../category/CategoryUI.jsx';
+import { imagePresentation } from '../../utils/productImage.js';
 
 export function Icon({ name, className = '' }) {
   return <CategoryIcon name={name} className={`pc-icon ${className}`} />;
@@ -24,10 +25,11 @@ function ImageSource({ sources, alt, eager, className, onUnavailable }) {
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const src = sources[index];
-  return <span className={`pc-image ${className} ${loaded ? 'is-loaded' : ''}`}>
+  const presentation = imagePresentation(src);
+  return <span className={`pc-image ${className} ${loaded ? 'is-loaded' : ''}`} data-image-kind={presentation.kind} style={presentation.canvasStyle}>
     {!loaded && <span className="pc-image-placeholder" role="img" aria-label={`${alt || 'Sản phẩm'}: ${src ? 'đang tải ảnh' : 'chưa có hình ảnh'}`}><Icon name="image" /><span>{src ? 'Đang tải hình ảnh…' : 'Hình ảnh đang cập nhật'}</span></span>}
-    {src && <img key={src} src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async"
-      onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setIndex((value) => value + 1); if (index === sources.length - 1) onUnavailable?.(); }} />}
+    {src && <span className="pc-image-canvas"><img key={src} src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async"
+      onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setIndex((value) => value === index ? value + 1 : value); if (index === sources.length - 1) onUnavailable?.(); }} /></span>}
   </span>;
 }
 

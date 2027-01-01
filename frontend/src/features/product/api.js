@@ -1,9 +1,10 @@
 import api from '../../lib/axios.js';
 
-export const getProducts = (params, signal) => api.get('/products', { params, signal });
-export const getProduct = (slug, signal) => api.get(`/products/${encodeURIComponent(slug)}`, { signal });
-export const getCategories = (signal) => api.get('/categories', { signal });
-export const getBrands = (signal) => api.get('/brands', { signal });
+const publicTimeout = 15000;
+export const getProducts = (params, signal) => api.get('/products', { params, signal, timeout: publicTimeout });
+export const getProduct = (slug, signal) => api.get(`/products/${encodeURIComponent(slug)}`, { signal, timeout: publicTimeout });
+export const getCategories = (signal) => api.get('/categories', { signal, timeout: publicTimeout });
+export const getBrands = (signal) => api.get('/brands', { signal, timeout: publicTimeout });
 export const createProduct = (data) => api.post('/admin/products', data);
 
 export const getAdminCategories = (params, signal) => api.get('/admin/categories', { params, signal });

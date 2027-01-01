@@ -1,48 +1,13 @@
-const localImages = new Set(Object.keys(import.meta.glob('/public/images/**/*.{webp,png,jpg,jpeg}', {
-  query: '?url&no-inline', import: 'default',
-}))
-  .map((file) => file.replace('/public', '')));
-
-export function staticImage(folder, slug) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug ?? '')) return null;
-  return ['webp', 'png', 'jpg', 'jpeg'].map((extension) => `/images/${folder}/${slug}.${extension}`)
-    .find((file) => localImages.has(file)) ?? null;
-}
-
-export function safeImageUrl(value) {
-  if (typeof value !== 'string' || !value.trim()) return null;
-  if (/^https?:\/\//i.test(value)) return value;
-  if (!value.startsWith('/') || value.startsWith('//')) return null;
-  if (value.startsWith('/storage/')) {
-    const backend = import.meta.env.VITE_BACKEND_URL ?? 'http://localhost:8000';
-    return `${backend.replace(/\/$/, '')}${value}`;
-  }
-  return value;
-}
-
-export function productMedia(product) {
-  const seen = new Set();
-  return [...(product?.images ?? [])]
-    .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order || a.id - b.id)
-    .flatMap((image) => {
-      const src = safeImageUrl(image.image_url);
-      if (!src || seen.has(src)) return [];
-      seen.add(src);
-      return [{ id: `image-${image.id}`, src, alt: image.alt_text || product.name }];
-    });
-}
-
-export function productImageSources(product) {
-  return [...new Set([...productMedia(product).map((image) => image.src), staticImage('products', product?.slug)].filter(Boolean))];
-}
+import { heroImageSources } from './productImage.js';
+export { staticImage, safeImageUrl, productMedia, productImageSources } from './productImage.js';
 
 export const heroImages = [
-  ['hero-mountain', 'Chinh phục', 'mọi cung đường.'],
-  ['hero-road', 'Bứt phá', 'mọi giới hạn.'],
-  ['hero-city', 'Tự do', 'khám phá.'],
-].flatMap(([slug, title, accent]) => {
-  const src = staticImage('banners/customer', slug);
-  return src ? [{ id: slug, sources: [src], title, accent }] : [];
+  ['hero-mountain', 'calli-7100', 'Chinh phục', 'mọi cung đường.'],
+  ['hero-performance', 'twitter-leopard-pro-27-5-inch', 'Bứt phá', 'mọi giới hạn.'],
+  ['hero-adventure', 'galaxy-th19-24-inch', 'Tự do', 'khám phá.'],
+].flatMap(([slug, productSlug, title, accent]) => {
+  const sources = heroImageSources(slug, productSlug);
+  return sources.length ? [{ id: slug, sources, title, accent }] : [];
 });
 
 export const catalogDefaults = {
@@ -77,18 +42,33 @@ export function priceRangeError(query) {
 
 export function customerError(error) {
   const status = error.response?.status;
-  if (status === 404) return 'Xe đạp này không còn được bán hoặc đường dẫn không tồn tại.';
-  if (status === 401) return 'Vui lòng đăng nhập để tiếp tục.';
-  if (status === 403) return 'Tài khoản của bạn chưa được phép thực hiện thao tác này.';
-  if (status === 501) return 'Chức năng này đang được hoàn thiện.';
-  if (status >= 500) return 'Chưa thể tải dữ liệu. Vui lòng thử lại sau.';
-  return Object.values(error.validationErrors ?? {}).flat()[0] ?? (error.response ? 'Không thể thực hiện thao tác. Vui lòng thử lại.' : 'Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối và thử lại.');
+  if (status === 401) return 'Yêu cầu cần đăng nhập (HTTP 401).';
+  if (status === 403) return 'Bạn không có quyền truy cập dữ liệu này (HTTP 403).';
+  if (status === 404) return 'Dữ liệu không tồn tại hoặc không còn được công khai (HTTP 404).';
+  if (status === 419) return 'Phiên bảo mật đã hết hạn. Vui lòng tải lại trang.';
+  if (status === 429) return 'Có quá nhiều yêu cầu. Vui lòng chờ rồi thử lại.';
+  if (status === 501) return 'API này chưa được triển khai (HTTP 501).';
+  if (status >= 500) return `Máy chủ gặp sự cố (HTTP ${status}). Vui lòng thử lại.`;
+  if (error.apiCode === 'INVALID_RESPONSE') return 'Dữ liệu trả về từ máy chủ không đúng định dạng.';
+  if (error.apiCode === 'REQUEST_TIMEOUT' || ['ECONNABORTED', 'ETIMEDOUT'].includes(error.code)) return 'Máy chủ phản hồi quá chậm. Vui lòng thử lại.';
+  if (isConnectionError(error)) return 'Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối và thử lại.';
+  return Object.values(error.validationErrors ?? error.response?.data?.errors ?? {}).flat()[0]
+    ?? (status ? `Không thể thực hiện yêu cầu (HTTP ${status}).` : 'Không thể tải dữ liệu. Vui lòng thử lại.');
+}
+
+export function isConnectionError(error) {
+  return !error.response && Boolean(error.request || ['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT'].includes(error.code) || ['NETWORK_ERROR', 'REQUEST_TIMEOUT'].includes(error.apiCode));
 }
 
 export function scrollToProducts(behavior = 'smooth') {
   document.getElementById('product-results')?.scrollIntoView({
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : behavior, block: 'start',
   });
+}
+
+export function focusProductSearch() {
+  scrollToProducts();
+  document.getElementById('customer-product-search')?.focus({ preventScroll: true });
 }
 
 export function catalogReturnUrl(location) {

@@ -1,17 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
-import { productMedia, staticImage } from '../../utils/customer.js';
+import { productFallbackSources, productMedia } from '../../utils/productImage.js';
 import { CustomerIconButton, CustomerImage, CustomerOverlay, Icon } from './CustomerUI.jsx';
 
 export function ProductGallery({ product }) {
   const original = useMemo(() => productMedia(product), [product]);
-  const fallback = staticImage('products', product.slug);
+  const fallbacks = useMemo(() => productFallbackSources(product), [product]);
   const [failed, setFailed] = useState([]);
-  const [selected, setSelected] = useState(original[0]?.id ?? 'static');
+  const [selected, setSelected] = useState(original[0]?.id ?? 'illustration');
   const [lightbox, setLightbox] = useState(false);
   const touch = useRef(null);
   const lastSwipe = useRef(0);
   const available = original.filter((image) => !failed.includes(image.src));
-  const images = available.length ? available : fallback && !failed.includes(fallback) ? [{ id: 'static', src: fallback, alt: product.name }] : [];
+  const fallback = fallbacks.find((src) => !failed.includes(src));
+  const images = available.length ? available : fallback ? [{ id: 'illustration', src: fallback, alt: product.name }] : [];
   const position = Math.max(0, images.findIndex((image) => image.id === selected));
   const current = images[position];
   function move(delta) { if (images.length > 1) setSelected(images[(position + delta + images.length) % images.length].id); }

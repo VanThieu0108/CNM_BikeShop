@@ -22,7 +22,7 @@ export function AdminCategoryPage() {
   return <div className="category-page">
     <UnsavedGuard dirty={manager.dirty} busy={manager.busy} />
     <div className="cat-page-header">
-      <div><nav className="cat-breadcrumb" aria-label="Đường dẫn điều hướng"><Link to="/admin">Quản trị</Link><CategoryIcon name="chevron-right" /><span aria-current="page">Danh mục</span></nav>
+      <div><nav className="cat-breadcrumb" aria-label="Đường dẫn điều hướng"><Link to="/admin/products">Quản trị</Link><CategoryIcon name="chevron-right" /><span aria-current="page">Danh mục</span></nav>
         <h1>Danh mục</h1>
       </div>
       <button type="button" className="cat-button cat-button-primary" onClick={create} disabled={manager.busy}><CategoryIcon name="plus" />Thêm danh mục</button>

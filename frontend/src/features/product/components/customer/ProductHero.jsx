@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { detailDestination, heroImages, productImageSources, scrollToProducts } from '../../utils/customer.js';
+import { detailDestination, heroImages, scrollToProducts } from '../../utils/customer.js';
+import { imagePresentation, productImageSources } from '../../utils/productImage.js';
 import { CustomerButton, CustomerIconButton, CustomerImage, Icon } from './CustomerUI.jsx';
 
-export function ProductHero({ products }) {
+export function ProductHero({ products = [] }) {
   const [failedSlides, setFailedSlides] = useState([]);
   const slides = useMemo(() => {
     const banners = heroImages.filter((slide) => !failedSlides.includes(slide.id));
@@ -28,8 +29,11 @@ export function ProductHero({ products }) {
         {slides.length > 1 && <div className="pc-hero-pagination" aria-label="Chuyển banner"><div className="pc-hero-progress">{slides.map((item, i) => <button key={item.id} type="button" aria-label={`Banner ${i + 1}`} aria-current={current === i ? 'true' : undefined} onClick={() => setPosition(i)}><span /></button>)}</div><span className="pc-hero-fraction">{String(current + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span></div>}
       </div>
       <div className="pc-hero-art" key={`art-${slide.id}`}>
-        <span className="pc-hero-slash" aria-hidden="true" /><span className="pc-hero-orbit" aria-hidden="true" /><span className="pc-hero-circle" aria-hidden="true" /><span className="pc-hero-speed" aria-hidden="true" /><span className="pc-hero-ground" aria-hidden="true" />
-        <CustomerImage sources={slide.sources} alt={slide.product?.name ?? 'Xe đạp thể thao Bike Shop'} eager className="pc-hero-product" onUnavailable={() => setFailedSlides((old) => old.includes(slide.id) ? old : [...old, slide.id])} />
+        <span className="pc-hero-slash" aria-hidden="true" /><span className="pc-hero-orbit" aria-hidden="true" /><span className="pc-hero-circle" aria-hidden="true" /><span className="pc-hero-speed" aria-hidden="true" />
+        <span className="pc-hero-visual" style={{ '--hero-bike-aspect': imagePresentation(slide.sources[0]).aspectRatio }}>
+          <span className="pc-hero-ground" aria-hidden="true" />
+          <CustomerImage sources={slide.sources} alt={slide.product?.name ?? 'Xe đạp thể thao Bike Shop'} eager className="pc-hero-product" onUnavailable={() => setFailedSlides((old) => old.includes(slide.id) ? old : [...old, slide.id])} />
+        </span>
         {slide.product && <Link to={detailDestination(slide.product)} className="pc-hero-model"><span>{slide.product.brand?.name}</span><strong>{slide.product.name}</strong><Icon name="arrow-up-right-from-square" /></Link>}
       </div>
     </div>

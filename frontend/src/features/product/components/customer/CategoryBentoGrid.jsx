@@ -1,4 +1,4 @@
-import { staticImage } from '../../utils/customer.js';
+import { categoryImageSources } from '../../utils/productImage.js';
 import { CustomerButton, CustomerImage, Icon } from './CustomerUI.jsx';
 
 export function CategoryBentoGrid({ categories, loading, error, onRetry, onSelect, selected }) {
@@ -10,7 +10,7 @@ export function CategoryBentoGrid({ categories, loading, error, onRetry, onSelec
       : error ? <div className="pc-inline-error" role="alert">{error}<CustomerButton variant="text" onClick={onRetry}>Thử lại</CustomerButton></div>
         : <div className={`pc-bento pc-bento-${many ? `many pc-bento-tail-${(categories.length - 2) % 3}` : categories.length}`}>
           {categories.map((category) => <button key={category.id} type="button" className={`pc-bento-item ${selected.includes(String(category.id)) ? 'is-selected' : ''}`} onClick={() => onSelect(category.id)} aria-pressed={selected.includes(String(category.id))}>
-            <CustomerImage sources={[staticImage('categories', category.slug)]} alt={category.name} className="pc-bento-media" />
+            <CustomerImage sources={categoryImageSources(category)} alt={category.name} className="pc-bento-media" />
             <span className="pc-bento-shape" aria-hidden="true" /><span className="pc-bento-caption"><span><strong>{category.name}</strong>{category.active_products_count != null && <small>{category.active_products_count} xe đạp</small>}</span><span className="pc-bento-arrow"><Icon name="arrow-up-right-from-square" /></span></span>
           </button>)}
         </div>}

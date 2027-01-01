@@ -11,7 +11,9 @@ class BrandService
 {
     public function publicList()
     {
-        return Brand::where('is_active', true)->withCount('products')->orderBy('name')->get();
+        return Brand::where('is_active', true)->withCount('products')
+            ->withCount(['products as active_products_count' => fn ($query) => $query->where('status', 'active')])
+            ->orderBy('name')->get();
     }
 
     public function options()

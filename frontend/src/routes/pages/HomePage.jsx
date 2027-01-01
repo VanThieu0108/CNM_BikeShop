@@ -11,7 +11,9 @@ export function HomePage() {
           <p className="mt-5 max-w-xl text-emerald-100">Bike Shop đang được nhóm xây dựng. Danh mục sản phẩm và mua hàng sẽ được nối vào nền tảng API.</p>
           <Link to="/products" className="mt-7 w-fit rounded-xl bg-white px-5 py-3 font-bold text-emerald-900">Khám phá xe đạp</Link>
         </div>
-        <div className="flex min-h-64 items-center justify-center rounded-3xl bg-emerald-800 p-6 text-center text-8xl" aria-label="Hình minh họa xe đạp">🚲</div>
+        <div className="flex min-h-64 items-center justify-center overflow-hidden rounded-3xl bg-white p-4">
+          <img src="/images/banners/customer/hero-mountain.webp" alt="Xe đạp địa hình Calli 7100 màu xanh" className="h-auto w-full object-contain" fetchPriority="high" />
+        </div>
       </section>
       <section className="mt-10 grid gap-4 sm:grid-cols-3">
         {[['Danh mục xe', 'Xe đường trường và địa hình'], ['Tư vấn', 'Khung chat sẽ gợi ý theo nhu cầu'], ['Mua hàng', 'Giỏ hàng và thanh toán Stripe test']].map(([title, text]) => (

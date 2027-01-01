@@ -5,7 +5,16 @@ import { orderApi } from '../order/index.js';
 import { reviewApi } from '../review/index.js';
 import { getBrands, getCategories, getProduct, getProducts } from './api.js';
 import { useNotice } from './adminHooks.js';
-import { catalogDefaults, customerError, priceRangeError, readCatalogQuery } from './utils/customer.js';
+import { catalogDefaults, customerError, isConnectionError, priceRangeError, readCatalogQuery } from './utils/customer.js';
+
+function invalidResponse() {
+  return Object.assign(new Error('Invalid Product API response'), { apiCode: 'INVALID_RESPONSE' });
+}
+
+function readList(data) {
+  if (data?.success !== true || !Array.isArray(data.data)) throw invalidResponse();
+  return data.data;
+}
 
 export function useCustomerCatalog() {
   const [params, setParams] = useSearchParams();
@@ -13,7 +22,7 @@ export function useCustomerCatalog() {
   const query = useMemo(() => readCatalogQuery(key), [key]);
   const [search, setSearch] = useState(query.search);
   const [revision, setRevision] = useState(0);
-  const [state, setState] = useState({ result: null, loading: true, error: '' });
+  const [state, setState] = useState({ result: null, loading: true, error: '', connectionError: false });
   const timer = useRef(null);
   const latestChange = useRef(null);
   const invalidPrice = priceRangeError(query);
@@ -38,7 +47,7 @@ export function useCustomerCatalog() {
   useEffect(() => { setSearch(query.search); clearTimeout(timer.current); }, [query.search]);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    if (invalidPrice) { setState({ result: null, loading: false, error: invalidPrice }); return; }
+    if (invalidPrice) { setState({ result: null, loading: false, error: invalidPrice, connectionError: false }); return; }
     const controller = new AbortController();
     setState((old) => ({ ...old, loading: true, error: '' }));
     const request = { ...query };
@@ -46,9 +55,11 @@ export function useCustomerCatalog() {
     for (const field of ['category_ids', 'brand_ids']) if (!request[field].length) delete request[field];
     getProducts(request, controller.signal).then(({ data }) => {
       if (controller.signal.aborted) return;
-      setState({ result: data, loading: false, error: '' });
+      readList(data);
+      if (!Number.isInteger(data.meta?.current_page) || !Number.isInteger(data.meta?.last_page) || !Number.isInteger(data.meta?.total) || !Number.isInteger(data.meta?.per_page)) throw invalidResponse();
+      setState({ result: data, loading: false, error: '', connectionError: false });
       if (Number(query.page) !== data.meta.current_page) change({ page: data.meta.current_page }, true);
-    }).catch((error) => { if (!controller.signal.aborted) setState({ result: null, loading: false, error: customerError(error) }); });
+    }).catch((error) => { if (!controller.signal.aborted) setState({ result: null, loading: false, error: customerError(error), connectionError: isConnectionError(error) }); });
     return () => controller.abort();
   }, [query, revision, invalidPrice, change]);
 
@@ -59,26 +70,35 @@ export function useCustomerCatalog() {
   };
 }
 
-export function useCustomerDiscovery() {
+function useDiscoveryOptions(request) {
   const [revision, setRevision] = useState(0);
-  const [state, setState] = useState({ categories: [], brands: [], heroProducts: [], loading: true, categoryError: '', brandError: '' });
+  const [state, setState] = useState({ items: [], loading: true, error: '', connectionError: false });
   useEffect(() => {
     const controller = new AbortController();
-    setState((old) => ({ ...old, loading: true }));
-    Promise.allSettled([getCategories(controller.signal), getBrands(controller.signal), getProducts({ per_page: 12, sort: 'recommended' }, controller.signal)])
-      .then(([categories, brands, products]) => {
-        if (controller.signal.aborted) return;
-        setState({
-          categories: categories.status === 'fulfilled' ? categories.value.data.data : [],
-          brands: brands.status === 'fulfilled' ? brands.value.data.data : [],
-          heroProducts: products.status === 'fulfilled' ? products.value.data.data : [],
-          categoryError: categories.status === 'rejected' ? customerError(categories.reason) : '',
-          brandError: brands.status === 'rejected' ? customerError(brands.reason) : '', loading: false,
-        });
-      });
+    setState((old) => ({ ...old, loading: true, error: '' }));
+    request(controller.signal).then(({ data }) => {
+      if (!controller.signal.aborted) setState({ items: readList(data), loading: false, error: '', connectionError: false });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setState({ items: [], loading: false, error: customerError(error), connectionError: isConnectionError(error) });
+    });
     return () => controller.abort();
-  }, [revision]);
-  return { ...state, retry: () => setRevision((value) => value + 1) };
+  }, [request, revision]);
+  const retry = useCallback(() => setRevision((value) => value + 1), []);
+  return { ...state, retry };
+}
+
+export function useCustomerDiscovery() {
+  const categories = useDiscoveryOptions(getCategories);
+  const brands = useDiscoveryOptions(getBrands);
+  const retry = useCallback(() => { categories.retry(); brands.retry(); }, [categories.retry, brands.retry]);
+  return {
+    categories: categories.items, brands: brands.items,
+    loading: categories.loading || brands.loading,
+    categoriesLoading: categories.loading, brandsLoading: brands.loading,
+    categoryError: categories.error, brandError: brands.error,
+    categoryConnectionError: categories.connectionError, brandConnectionError: brands.connectionError,
+    retryCategories: categories.retry, retryBrands: brands.retry, retry,
+  };
 }
 
 export function useCustomerProduct(slug) {
@@ -88,6 +108,7 @@ export function useCustomerProduct(slug) {
     const controller = new AbortController();
     setState({ slug, product: null, integrations: {}, loading: true, error: '', notFound: false });
     getProduct(slug, controller.signal).then(({ data }) => {
+      if (data?.success !== true || !data.data || typeof data.data !== 'object' || Array.isArray(data.data) || data.data.id == null) throw invalidResponse();
       if (!controller.signal.aborted) setState({ slug, product: data.data, integrations: data.meta?.integrations ?? {}, loading: false, error: '', notFound: false });
     }).catch((error) => {
       if (!controller.signal.aborted) setState({ slug, product: null, integrations: {}, loading: false, error: customerError(error), notFound: error.response?.status === 404 });

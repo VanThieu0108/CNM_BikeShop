@@ -1,8 +1,7 @@
-import { useId } from 'react';
 import { CustomerButton, CustomerIconButton, Icon } from './CustomerUI.jsx';
 
-export function ProductToolbar({ catalog, filterCount, onOpenFilters }) {
-  const searchId = useId();
+export function ProductToolbar({ catalog, filterCount, onOpenFilters, filtersAvailable = true }) {
+  const searchId = 'customer-product-search';
   return <div className="pc-toolbar">
     <div className="pc-catalog-heading"><h2 id="customer-products-title">Xe đạp</h2><span className="pc-result-count" aria-live="polite">{catalog.loading ? 'Đang tải…' : catalog.result ? `${new Intl.NumberFormat('vi-VN').format(catalog.result.meta.total)} kết quả` : ''}</span></div>
     <div className="pc-toolbar-controls">
@@ -10,7 +9,7 @@ export function ProductToolbar({ catalog, filterCount, onOpenFilters }) {
       <select className="pc-select" aria-label="Sắp xếp xe đạp" value={catalog.query.sort} onChange={(event) => catalog.change({ sort: event.target.value })}>
         <option value="recommended">Mặc định</option><option value="newest">Mới nhất</option><option value="price_asc">Giá thấp đến cao</option><option value="price_desc">Giá cao đến thấp</option><option value="name_asc">Tên A–Z</option><option value="name_desc">Tên Z–A</option>
       </select>
-      <CustomerButton className="pc-filter-toggle" variant="secondary" icon="sliders" onClick={onOpenFilters}>Bộ lọc{filterCount > 0 ? ` (${filterCount})` : ''}</CustomerButton>
+      {filtersAvailable && <CustomerButton className="pc-filter-toggle" variant="secondary" icon="sliders" onClick={onOpenFilters}>Bộ lọc{filterCount > 0 ? ` (${filterCount})` : ''}</CustomerButton>}
     </div>
   </div>;
 }

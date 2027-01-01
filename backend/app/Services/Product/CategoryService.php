@@ -21,7 +21,9 @@ class CategoryService
     {
         return Category::query()->where('is_active', true)
             ->with(['parent' => fn (BelongsTo $query) => $query->where('is_active', true)->select('id', 'name', 'slug')])
-            ->withCount('products')->orderBy('name')->orderBy('id')->get();
+            ->withCount('products')
+            ->withCount(['products as active_products_count' => fn (Builder $query) => $query->where('status', 'active')])
+            ->orderBy('name')->orderBy('id')->get();
     }
 
     public function listing(array $filters): array

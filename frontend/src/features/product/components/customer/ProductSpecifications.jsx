@@ -4,7 +4,7 @@ import { specificationEntries } from '../../utils/customer.js';
 import { useCustomerReviews } from '../../customerHooks.js';
 import { CustomerButton, Icon } from './CustomerUI.jsx';
 
-export function ProductSpecifications({ product, reviewsEnabled }) {
+export function ProductSpecifications({ product, reviewsEnabled = false }) {
   const entries = specificationEntries(product.specifications);
   const reviews = useCustomerReviews(product.id, reviewsEnabled);
   const [tab, setTab] = useState(product.description ? 'description' : 'specifications');
