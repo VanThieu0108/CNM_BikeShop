@@ -37,6 +37,7 @@ services:
     volumes:
       - ./backend:/var/www/html
       - backend_vendor:/var/www/html/vendor
+      - ./backend/product-uploads.ini:/usr/local/etc/php/conf.d/product-uploads.ini:ro
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -82,6 +83,8 @@ services:
     environment:
       VITE_API_URL: http://localhost:${BACKEND_PORT:-8000}/api/v1
       VITE_BACKEND_URL: http://localhost:${BACKEND_PORT:-8000}
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "300"
     volumes:
       - ./frontend:/app
       - frontend_node_modules:/app/node_modules

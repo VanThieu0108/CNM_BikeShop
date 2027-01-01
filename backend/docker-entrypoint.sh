@@ -18,4 +18,7 @@ fi
 
 composer install --no-interaction --prefer-dist
 
+# Storage nằm trong backend bind mount, giữ nguyên ảnh sau khi container khởi động lại.
+php artisan storage:link --force
+
 exec "$@"
